@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Selamat Hari Ibu</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #060408;
+      font-family: "JetBrains Mono", "Consolas", "Courier New", Menlo, monospace;
+      user-select: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: manipulation;
+    }
+    .terminal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: #060408;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      transition: opacity 0.9s ease, visibility 0.9s ease;
+    }
+    .terminal-overlay.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .terminal-box {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(18, 12, 20, 0.92);
+      border: 1px solid rgba(255, 210, 226, 0.16);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+    }
+    .terminal-dots {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .terminal-dots span {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+    .terminal-dots span:nth-child(1) { background: #ff5f56; }
+    .terminal-dots span:nth-child(2) { background: #ffbd2e; }
+    .terminal-dots span:nth-child(3) { background: #27c93f; }
+    .terminal-lines {
+      font-size: clamp(11px, 3vw, 13px);
+      line-height: 1.75;
+      color: #f1dce4;
+      min-height: 112px;
+      white-space: pre-wrap;
+    }
+    .terminal-lines .accent {
+      color: #ff9ec4;
+    }
+    .cursor {
+      display: inline-block;
+      width: 7px;
+      height: 14px;
+      background: #ff9ec4;
+      vertical-align: middle;
+      margin-left: 3px;
+      animation: blink 0.8s steps(1) infinite;
+    }
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+    .note-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      overflow: hidden;
+    }
+    .butterfly-note {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform: translate(-50%, 0);
+      text-align: center;
+      font-size: clamp(10px, 2.6vw, 12px);
+      line-height: 1.48;
+      letter-spacing: 0.03em;
+      color: #fff4f8;
+      background: rgba(10, 6, 14, 0.76);
+      border: 1px solid rgba(255, 195, 220, 0.22);
+      border-radius: 14px;
+      padding: 6px 12px;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6);
+      text-shadow: 0 0 10px rgba(255, 165, 205, 0.5);
+      white-space: pre-line;
+      max-width: 48vw;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 58px 20px 26px;
+      z-index: 10;
+    }
+    .top-hint {
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(245, 215, 228, 0.42);
+      opacity: 0;
+      transition: opacity 1.5s ease;
+      text-align: center;
+    }
+    .top-hint.show {
+      opacity: 1;
+    }
+    .dedication {
+      text-align: center;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 1.8s ease, transform 1.8s ease;
+    }
+    .dedication.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .dedication h1 {
+      font-size: clamp(20px, 5.6vw, 32px);
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: #fff2f7;
+      text-shadow:
+        0 0 14px rgba(255, 150, 195, 0.65),
+        0 0 32px rgba(255, 120, 175, 0.35);
+      margin-bottom: 6px;
+    }
+    .dedication p {
+      font-size: clamp(12px, 3.2vw, 15px);
+      letter-spacing: 0.2em;
+      color: #ffb8d4;
+      text-shadow: 0 0 12px rgba(255, 160, 200, 0.45);
+    }
+    .controls {
+      pointer-events: auto;
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      left: 14px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      z-index: 20;
+    }
+    .btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 215, 232, 0.2);
+      color: rgba(255, 235, 244, 0.82);
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: all 0.25s ease;
+    }
+    .btn:hover, .btn.active {
+      background: rgba(255, 180, 212, 0.2);
+      color: #fff;
+      border-color: rgba(255, 180, 212, 0.5);
+    }
+    .code-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(6, 4, 8, 0.88);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    .code-modal.open {
+      opacity: 1;
+      visibility: visible;
+    }
+    .code-window {
+      width: 100%;
+      max-width: 720px;
+      height: 82dvh;
+      background: #0e0a12;
+      border: 1px solid rgba(255, 210, 228, 0.2);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255, 210, 228, 0.12);
+      font-size: 12px;
+      color: #ff9ec4;
+    }
+    .code-body {
+      flex: 1;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px 16px;
+      user-select: text;
+    }
+    .code-body pre {
+      font-size: 11px;
+      line-height: 1.55;
+      color: #d8ccd4;
+      white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+  <audio id="bgMusic" src="lagu.mp3" loop preload="auto"></audio>
+
+  <div class="note-layer" id="noteLayer"></div>
+
+  <div class="terminal-overlay" id="terminalOverlay">
+    <div class="terminal-box">
+      <div class="terminal-dots"><span></span><span></span><span></span></div>
+      <div class="terminal-lines" id="terminalLines">$ node hari_ibu.js<span class="cursor"></span></div>
+      <button class="btn" id="runBtn" style="margin-top: 14px;">▶ run</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="codeBtn">&lt;/&gt; code</button>
+    <button class="btn" id="musicBtn">♪ music</button>
+    <button class="btn" id="replayBtn">↻ replay</button>
+  </div>
+
+  <div class="overlay">
+    <div class="top-hint" id="topHint">sentuh layar untuk kilau</div>
+    <div class="dedication" id="dedication">
+      <h1>Selamat Hari Ibu</h1>
+      <p>untuk Ibu Hani</p>
+    </div>
+  </div>
+
+  <div class="code-modal" id="codeModal">
+    <div class="code-window">
+      <div class="code-header">
+        <span>hari_ibu.html</span>
+        <button class="btn" id="closeCodeBtn">✕ close</button>
+      </div>
+      <div class="code-body">
+        <pre id="codeContent"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // selamat hari ibu, ibu hani
+    const terminalOverlay = document.getElementById("terminalOverlay");
+    const terminalLines = document.getElementById("terminalLines");
+    const runBtn = document.getElementById("runBtn");
+    const noteLayer = document.getElementById("noteLayer");
+
+    const SCRIPT_LINES = [
+      "$ node hari_ibu.js",
+      "> merangkai buket tulip pink...",
+      "> mengikat pita satin...",
+      "> menitipkan doa pada kupu-kupu...",
+      "> selesai. selamat hari ibu, Ibu Hani ♥"
+    ];
+
+    const MESSAGES = [
+      "terima kasih sudah\njadi ibu yang paling baik",
+      "sehat selalu ya, Bu,\npanjang umur juga",
+      "terima kasih untuk\nsemua doa dan sabarnya",
+      "semoga Ibu selalu\nbahagia setiap hari",
+      "maaf kalau masih\nsering bikin repot ya, Bu",
+      "kasih sayang Ibu\ntak akan pernah terganti",
+      "terima kasih sudah\nselalu jadi rumah terbaik",
+      "jangan lupa istirahat,\njaga kesehatan ya, Bu",
+      "setiap langkah ini\nada doa Ibu di belakangnya",
+      "semoga semua lelah Ibu\ndibalas kebaikan berlipat",
+      "terima kasih sudah\nberjuang sejauh ini",
+      "Ibu hebat banget,\nterima kasih ya",
+      "semoga senyum Ibu\ntak pernah pudar",
+      "selamat Hari Ibu,\nIbu Hani tercinta ♥"
+    ];
+
+    let introRunning = true;
+    let introTimeouts = [];
+
+    function runTerminalIntro(onDone) {
+      introTimeouts.forEach(clearTimeout);
+      introTimeouts = [];
+      introRunning = true;
+      terminalOverlay.classList.remove("hide");
+      terminalLines.innerHTML = "";
+
+      let delay = 150;
+      SCRIPT_LINES.forEach((line, idx) => {
+        const t = setTimeout(() => {
+          const isLast = idx === SCRIPT_LINES.length - 1;
+          const htmlLine = isLast ? `<span class="accent">${line}</span>` : line;
+          const prev = terminalLines.innerHTML.replace('<span class="cursor"></span>', "");
+          terminalLines.innerHTML = (prev ? prev + "\n" : "") + htmlLine + '<span class="cursor"></span>';
+        }, delay);
+        introTimeouts.push(t);
+        delay += idx === 0 ? 480 : 450;
+      });
+
+      const finishT = setTimeout(() => {
+        terminalOverlay.classList.add("hide");
+        introRunning = false;
+        if (onDone) onDone();
+      }, delay + 540);
+      introTimeouts.push(finishT);
+    }
+
+    const codeBtn = document.getElementById("codeBtn");
+    const codeModal = document.getElementById("codeModal");
+    const closeCodeBtn = document.getElementById("closeCodeBtn");
+    const codeContent = document.getElementById("codeContent");
+
+    codeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!codeContent.textContent) {
+        codeContent.textContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      }
+      codeModal.classList.add("open");
+    });
+
+    closeCodeBtn.addEventListener("click", () => codeModal.classList.remove("open"));
+    codeModal.addEventListener("click", (e) => {
+      if (e.target === codeModal) codeModal.classList.remove("open");
+    });
+
+    const bgMusic = document.getElementById("bgMusic");
+    const musicBtn = document.getElementById("musicBtn");
+    let isPlaying = false;
+    let useSynth = false;
+    let audioCtx = null;
+    let synthTimer = null;
+    let noteIndex = 0;
+
+    const MELODY = [
+      392.00, 493.88, 587.33, 783.99, 587.33, 493.88,
+      440.00, 523.25, 659.25, 880.00, 659.25, 523.25,
+      349.23, 440.00, 523.25, 698.46, 523.25, 440.00,
+      392.00, 493.88, 587.33, 739.99, 587.33, 493.88
+    ];
+
+    function playSynthNote(freq) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.065, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.9);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 2.0);
+    }
+
+    function startSynth() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      if (synthTimer) clearInterval(synthTimer);
+      playSynthNote(MELODY[noteIndex++ % MELODY.length]);
+      synthTimer = setInterval(() => playSynthNote(MELODY[noteIndex++ % MELODY.length]), 500);
+    }
+
+    function stopSynth() {
+      if (synthTimer) { clearInterval(synthTimer); synthTimer = null; }
+    }
+
+    async function startMusic() {
+      if (isPlaying) return;
+      isPlaying = true;
+      musicBtn.classList.add("active");
+      musicBtn.textContent = "♪ playing";
+      if (!useSynth) {
+        try {
+          bgMusic.volume = 0.65;
+          await bgMusic.play();
+          return;
+        } catch (err) {
+          useSynth = true;
+        }
+      }
+      startSynth();
+    }
+
+    function stopMusic() {
+      isPlaying = false;
+      musicBtn.classList.remove("active");
+      musicBtn.textContent = "♪ music";
+      bgMusic.pause();
+      stopSynth();
+    }
+
+    musicBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (isPlaying) stopMusic();
+      else startMusic();
+    });
+
+    const SEED = 22;
+    const INTRO_SECONDS = 4.0;
+    const LOOP_SECONDS = 12.0;
+    const BLOOM_TIMES = [1.0, 2.8];
+    const RIBBON_TIMES = [1.8, 3.3];
+    const BUTTERFLY_TIMES = [2.2, 3.7];
+    const DUSK_TIMES = [0.32, 0.48], DAWN_TIMES = [0.60, 0.78];
+
+    const FRAME_WIDTH = 590.0;
+    const CAMERA_CENTER = [363.0, 765.0];
+    const KNOT = [363.0, 965.0, 14.0];
+
+    const BRIGHTNESS = 1.40;
+    const DARKEST_LETTER = 0.032;
+    const TAU = Math.PI * 2;
+
+    const tone = (r, g, b) => [r / 255, g / 255, b / 255];
+    const PETAL_BASE = tone(214, 62, 122);
+    const PETAL_MID = tone(252, 132, 182);
+    const PETAL_TIP = tone(255, 218, 236);
+    const STEM_COLOR = tone(74, 132, 80);
+    const LEAF_COLOR = tone(90, 152, 94);
+    const LEAF_EDGE = tone(130, 186, 124);
+    const SATIN_COLOR = tone(242, 198, 210);
+    const SATIN_SHINE = tone(255, 240, 246);
+    const WING_A = tone(255, 220, 238);
+    const WING_B = tone(255, 165, 206);
+    const WING_GOLD = tone(255, 236, 186);
+    const SPARKLE_COLOR = tone(255, 238, 248);
+
+    const LIGHT_START = [-0.68, -0.45, 0.58];
+    const LIGHT_END = [0.60, -0.52, 0.60];
+    const KEY_COLOR = tone(255, 244, 248);
+    const DUSK_COLOR = tone(255, 196, 178);
+    const FILL_DIR = unit([0.75, 0.15, 0.62]);
+    const FILL_COLOR = tone(195, 185, 235);
+    const AMBIENT_COLOR = tone(235, 225, 245);
+
+    const NONE_M = 0, PETAL_M = 1, LEAF_M = 2, STEM_M = 3, SATIN_M = 4, WING_M = 5, SPARK_M = 6;
+    const WORDS = {
+      [PETAL_M]: "tulipibuhani♥",
+      [LEAF_M]: "daunhijau",
+      [STEM_M]: "tangkai",
+      [SATIN_M]: "hariibu♥hani",
+      [WING_M]: "kupu*°",
+      [SPARK_M]: "*+·",
+    };
+
+    const LEFT_LOOP = [
+      [[357, 954], [351, 964], [354, 974]],
+      [[353, 904], [318, 930], [312, 974]],
+      [[326, 872], [280, 912], [280, 973]],
+      [[280, 884], [252, 926], [258, 963]],
+    ];
+    const RIGHT_LOOP = [
+      [[369, 956], [375, 965], [372, 974]],
+      [[402, 926], [418, 950], [412, 974]],
+      [[454, 895], [474, 930], [456, 982]],
+      [[508, 885], [526, 924], [506, 972]],
+    ];
+    const LEFT_TAIL = [
+      [[350, 972], [356, 978], [361, 980]],
+      [[296, 1024], [324, 1038], [350, 1048]],
+      [[260, 1094], [292, 1110], [326, 1110]],
+      [[229, 1163], [270, 1158], [291, 1242]],
+    ];
+    const RIGHT_TAIL = [
+      [[364, 978], [374, 978], [384, 974]],
+      [[361, 1034], [394, 1040], [424, 1024]],
+      [[390, 1096], [426, 1102], [456, 1074]],
+      [[424, 1146], [456, 1172], [476, 1210]],
+    ];
+    const SATIN_PARTS = [
+      [LEFT_LOOP, 32, 10],
+      [RIGHT_LOOP, 32, 10],
+      [RIGHT_TAIL, 24, 8],
+      [LEFT_TAIL, 28, 8],
+    ];
+
+    function createRng(seed) {
+      let a = seed >>> 0;
+      const next = () => {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      return {
+        random: next,
+        uniform: (min, max) => min + (max - min) * next(),
+      };
+    }
+
+    function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+    function smoothstep(low, high, v) {
+      const t = clamp((v - low) / Math.max(high - low, 1e-6), 0, 1);
+      return t * t * (3 - 2 * t);
+    }
+    function progress(times, sec) {
+      return clamp((sec - times[0]) / Math.max(times[1] - times[0], 1e-6), 0, 1);
+    }
+    function unit(v) {
+      const len = Math.hypot(v[0], v[1], v[2]) || 1e-6;
+      return [v[0] / len, v[1] / len, v[2] / len];
+    }
+    function cross(a, b) {
+      return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    }
+    function lerp3(a, b, t) {
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    }
+    function spline2D(pts, t) {
+      const n = pts.length;
+      const padded = [
+        [2 * pts[0][0] - pts[1][0], 2 * pts[0][1] - pts[1][1]],
+        ...pts,
+        [2 * pts[n - 1][0] - pts[n - 2][0], 2 * pts[n - 1][1] - pts[n - 2][1]],
+      ];
+      const place = clamp(t, 0, 1) * (n - 1);
+      const idx = Math.min(Math.floor(place), n - 2);
+      const f = place - idx, f2 = f * f, f3 = f2 * f;
+      const a = padded[idx], b = padded[idx + 1], c = padded[idx + 2], d = padded[idx + 3];
+      return [
+        0.5 * (2 * b[0] + (c[0] - a[0]) * f + (2 * a[0] - 5 * b[0] + 4 * c[0] - d[0]) * f2 + (3 * b[0] - a[0] - 3 * c[0] + d[0]) * f3),
+        0.5 * (2 * b[1] + (c[1] - a[1]) * f + (2 * a[1] - 5 * b[1] + 4 * c[1] - d[1]) * f2 + (3 * b[1] - a[1] - 3 * c[1] + d[1]) * f3),
+      ];
+    }
+
+    class PinkTulipBouquet {
+      constructor(rng) {
+        this.rng = rng;
+        this.tulips = [];
+        this.leaves = [];
+        this.satinMeshes = [];
+        this.butterflies = [];
+        this.bursts = [];
+        this.buildTulips();
+        this.buildLeaves();
+        this.buildSatin();
+        this.buildButterflies();
+      }
+
+      buildTulips() {
+        const layout = [
+          { x: 363, y: 375, z: -18, tiltX: 0.00, tiltZ: -0.05, size: 78, tint: 0.10 },
+          { x: 288, y: 398, z: -26, tiltX: -0.18, tiltZ: -0.10, size: 74, tint: 0.22 },
+          { x: 438, y: 400, z: -24, tiltX: 0.18, tiltZ: -0.10, size: 74, tint: 0.18 },
+          { x: 215, y: 455, z: -30, tiltX: -0.34, tiltZ: -0.12, size: 70, tint: 0.28 },
+          { x: 512, y: 458, z: -28, tiltX: 0.35, tiltZ: -0.10, size: 70, tint: 0.25 },
+
+          { x: 324, y: 452, z: 18, tiltX: -0.10, tiltZ: 0.10, size: 80, tint: 0.02 },
+          { x: 404, y: 454, z: 16, tiltX: 0.10, tiltZ: 0.10, size: 80, tint: 0.12 },
+          { x: 245, y: 505, z: 12, tiltX: -0.28, tiltZ: 0.08, size: 76, tint: 0.16 },
+          { x: 482, y: 508, z: 10, tiltX: 0.29, tiltZ: 0.08, size: 76, tint: 0.08 },
+          { x: 175, y: 565, z: -10, tiltX: -0.48, tiltZ: -0.04, size: 72, tint: 0.20 },
+          { x: 550, y: 568, z: -8, tiltX: 0.48, tiltZ: -0.02, size: 72, tint: 0.14 },
+
+          { x: 363, y: 518, z: 48, tiltX: 0.00, tiltZ: 0.20, size: 82, tint: 0.00 },
+          { x: 282, y: 562, z: 44, tiltX: -0.20, tiltZ: 0.20, size: 78, tint: 0.06 },
+          { x: 445, y: 564, z: 42, tiltX: 0.21, tiltZ: 0.18, size: 78, tint: 0.18 },
+          { x: 218, y: 618, z: 26, tiltX: -0.38, tiltZ: 0.14, size: 74, tint: 0.12 },
+          { x: 508, y: 620, z: 24, tiltX: 0.39, tiltZ: 0.14, size: 74, tint: 0.05 },
+
+          { x: 322, y: 628, z: 68, tiltX: -0.12, tiltZ: 0.28, size: 76, tint: 0.10 },
+          { x: 406, y: 630, z: 66, tiltX: 0.12, tiltZ: 0.28, size: 76, tint: 0.22 },
+          { x: 363, y: 682, z: 82, tiltX: 0.00, tiltZ: 0.34, size: 74, tint: 0.04 }
+        ];
+
+        layout.forEach((cfg, idx) => {
+          const footX = 328 + (idx / (layout.length - 1)) * 70;
+          const foot = [footX, 1255 + this.rng.uniform(-16, 20), this.rng.uniform(-14, 14)];
+          const knot = [KNOT[0] + (footX - 363) * 0.18, KNOT[1], KNOT[2] + this.rng.uniform(-8, 8)];
+          const head = [cfg.x, cfg.y, cfg.z];
+          const axis = unit([cfg.tiltX, -1.0, cfg.tiltZ]);
+          const side = unit(cross([0, 0, 1], axis));
+          const up = cross(axis, side);
+          this.tulips.push({
+            foot, knot, head, axis, side, up,
+            size: cfg.size,
+            tint: cfg.tint,
+            delay: (idx % 7) * 0.06
+          });
+        });
+      }
+
+      buildLeaves() {
+        const specs = [
+          { angle: -0.78, len: 410, width: 34, z: -22, curve: -75 },
+          { angle: 0.80, len: 405, width: 34, z: -20, curve: 75 },
+          { angle: -0.52, len: 445, width: 32, z: 26, curve: -50 },
+          { angle: 0.54, len: 440, width: 32, z: 24, curve: 52 },
+          { angle: -0.98, len: 330, width: 30, z: 4, curve: -92 },
+          { angle: 0.98, len: 330, width: 30, z: 6, curve: 92 },
+          { angle: -0.28, len: 415, width: 28, z: -32, curve: -24 },
+          { angle: 0.30, len: 410, width: 28, z: -30, curve: 26 },
+          { angle: -0.64, len: 360, width: 28, z: 48, curve: -64 },
+          { angle: 0.66, len: 355, width: 28, z: 46, curve: 64 },
+          { angle: -0.14, len: 340, width: 26, z: 58, curve: -12 },
+          { angle: 0.16, len: 340, width: 26, z: 56, curve: 14 }
+        ];
+        specs.forEach((s, i) => {
+          this.leaves.push({ ...s, delay: 0.15 + (i % 6) * 0.05 });
+        });
+      }
+
+      buildSatin() {
+        for (const [rows, nu, nv] of SATIN_PARTS) {
+          const grid = [];
+          for (let iu = 0; iu < nu; iu++) {
+            const u = iu / (nu - 1);
+            const rowPts = [];
+            for (let iv = 0; iv < nv; iv++) {
+              const v = -1 + (2 * iv) / (nv - 1);
+              const curvePts = rows.map(r => spline2D(r, 0.5 + 0.5 * v));
+              const pt = spline2D(curvePts, u);
+              const z = KNOT[2] + 18 * Math.sin(u * Math.PI) - 6 * v * v;
+              const norm = unit([v * 0.5, -0.2, 1.0]);
+              const shine = clamp(1 - Math.abs(v) * 0.75, 0, 1);
+              const col = lerp3(SATIN_COLOR, SATIN_SHINE, 0.4 * shine);
+              rowPts.push({ pos: [pt[0], pt[1], z], norm, col });
+            }
+            grid.push(rowPts);
+          }
+          this.satinMeshes.push(grid);
+        }
+      }
+
+      buildButterflies() {
+        const specs = [
+          { cx: 145, cy: 330, rx: 52, ry: 40, z: 110, speed: 0.48, flap: 9.2, size: 22, phase: 0.3, col: WING_A },
+          { cx: 580, cy: 340, rx: 54, ry: 42, z: 108, speed: 0.44, flap: 8.6, size: 23, phase: 2.0, col: WING_GOLD },
+          { cx: 125, cy: 590, rx: 46, ry: 44, z: 104, speed: 0.52, flap: 9.8, size: 20, phase: 3.9, col: WING_B },
+          { cx: 600, cy: 595, rx: 48, ry: 40, z: 106, speed: 0.46, flap: 9.0, size: 21, phase: 1.2, col: WING_A },
+          { cx: 363, cy: 255, rx: 85, ry: 26, z: 115, speed: 0.40, flap: 8.4, size: 23, phase: 4.8, col: WING_GOLD },
+          { cx: 185, cy: 810, rx: 44, ry: 34, z: 102, speed: 0.50, flap: 9.4, size: 19, phase: 5.5, col: WING_B },
+          { cx: 545, cy: 815, rx: 46, ry: 34, z: 102, speed: 0.47, flap: 9.1, size: 19, phase: 2.8, col: WING_A }
+        ];
+        this.butterflies = specs.map((b) => ({ ...b, sx: 0, sy: 0 }));
+      }
+
+      addBurst(worldX, worldY, nowSec) {
+        for (let i = 0; i < 16; i++) {
+          const ang = Math.random() * TAU;
+          const spd = 24 + Math.random() * 62;
+          this.bursts.push({
+            x: worldX, y: worldY, z: 120 + Math.random() * 35,
+            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 18,
+            born: nowSec, life: 0.9 + Math.random() * 0.8
+          });
+        }
+      }
+    }
+
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d", { alpha: false });
+    const glowCanvas = document.createElement("canvas");
+    const glowCtx = glowCanvas.getContext("2d");
+
+    const dedicationEl = document.getElementById("dedication");
+    const topHintEl = document.getElementById("topHint");
+    const replayBtn = document.getElementById("replayBtn");
+    const bouquet = new PinkTulipBouquet(createRng(SEED));
+
+    const noteEls = bouquet.butterflies.map(() => {
+      const el = document.createElement("div");
+      el.className = "butterfly-note";
+      noteLayer.appendChild(el);
+      return el;
+    });
+
+    function updateButterflyNotes(seconds) {
+      if (seconds < 3.5) {
+        for (let i = 0; i < noteEls.length; i++) noteEls[i].style.opacity = "0";
+        return;
+      }
+      const t = seconds - 3.5;
+      const step = 3.2;
+      const life = 6.2;
+      const totalSlots = MESSAGES.length;
+      const cycle = totalSlots * step;
+
+      for (let i = 0; i < noteEls.length; i++) noteEls[i].style.opacity = "0";
+
+      for (let m = 0; m < totalSlots; m++) {
+        const local = ((t - m * step) % cycle + cycle) % cycle;
+        if (local > life) continue;
+
+        const bfIdx = m % bouquet.butterflies.length;
+        const bf = bouquet.butterflies[bfIdx];
+        const el = noteEls[bfIdx];
+
+        const fadeIn = smoothstep(0.0, 1.1, local);
+        const fadeOut = 1.0 - smoothstep(life - 1.3, life, local);
+        const alpha = fadeIn * fadeOut;
+
+        if (el.textContent !== MESSAGES[m]) el.textContent = MESSAGES[m];
+
+        const padX = Math.min(width * 0.24, 115);
+        const x = clamp(bf.sx, padX, width - padX);
+        const y = clamp(bf.sy + 18, 66, height - 120);
+
+        el.style.opacity = alpha.toFixed(3);
+        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, 0)`;
+      }
+    }
+
+    let width = 0, height = 0, dpr = 1;
+    let cellW = 8, cellH = 10, cols = 60, rows = 100;
+    let scale = 1, shiftX = 0, shiftY = 0, fontSize = 11;
+    let zBuf, rBuf, gBuf, bBuf, glowRBuf, glowGBuf, glowBBuf, kindBuf;
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      glowCanvas.width = Math.max(1, Math.floor(width / 4));
+      glowCanvas.height = Math.max(1, Math.floor(height / 4));
+
+      fontSize = clamp(Math.round(Math.min(width, height * 0.62) / 54), 8, 12);
+      ctx.font = `700 ${fontSize}px "JetBrains Mono", Consolas, "Courier New", monospace`;
+      ctx.textBaseline = "top";
+
+      cellW = Math.max(5, Math.floor(ctx.measureText("M").width));
+      cellH = Math.max(7, Math.floor(fontSize * 0.95));
+      cols = Math.ceil(width / cellW);
+      rows = Math.ceil(height / cellH);
+
+      const scaleX = (cols * 0.88) / FRAME_WIDTH;
+      const scaleY = (rows * 0.72) / 980;
+      scale = Math.min(scaleX, scaleY);
+      shiftX = cols * 0.5 - CAMERA_CENTER[0] * scale;
+      shiftY = rows * 0.50 - CAMERA_CENTER[1] * scale;
+
+      const total = cols * rows;
+      zBuf = new Float32Array(total);
+      rBuf = new Float32Array(total);
+      gBuf = new Float32Array(total);
+      bBuf = new Float32Array(total);
+      glowRBuf = new Float32Array(total);
+      glowGBuf = new Float32Array(total);
+      glowBBuf = new Float32Array(total);
+      kindBuf = new Uint8Array(total);
+    }
+
+    window.addEventListener("resize", resize);
+    resize();
+
+    let startTime = performance.now();
+    let breezeExtra = 0;
+
+    function startExperience() {
+      dedicationEl.classList.remove("show");
+      topHintEl.classList.remove("show");
+      runBtn.style.display = "none";
+      for (let i = 0; i < noteEls.length; i++) noteEls[i].style.opacity = "0";
+      runTerminalIntro(() => {
+        startTime = performance.now();
+      });
+    }
+
+    const launch = () => {
+      if (runBtn.style.display === "none") return;
+      startMusic();
+      startExperience();
+    };
+
+    runBtn.addEventListener("click", (e) => { e.stopPropagation(); launch(); });
+    terminalOverlay.addEventListener("click", launch);
+
+    replayBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      startExperience();
+    });
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!isPlaying) startMusic();
+      const wx = (e.clientX / cellW - shiftX) / scale;
+      const wy = (e.clientY / cellH - shiftY) / scale;
+      const sec = (performance.now() - startTime) / 1000;
+      bouquet.addBurst(wx, wy, sec);
+      breezeExtra = Math.min(breezeExtra + 1.3, 2.4);
+    });
+
+    function plotPoint(wx, wy, wz, nx, ny, nz, cr, cg, cb, kind, glowAmt, lightDir, keyC, dusk) {
+      const gx = Math.floor(wx * scale + shiftX);
+      const gy = Math.floor(wy * scale + shiftY);
+      if (gx < 0 || gx >= cols || gy < 0 || gy >= rows) return;
+      const idx = gy * cols + gx;
+      if (wz < zBuf[idx]) return;
+
+      const ndotl = clamp((nx * lightDir[0] + ny * lightDir[1] + nz * lightDir[2]) * 0.85 + 0.15, 0, 1);
+      const fill = clamp(nx * FILL_DIR[0] + ny * FILL_DIR[1] + nz * FILL_DIR[2], 0, 1);
+      const keyMul = ndotl * (1.25 - 0.35 * dusk);
+      const ambMul = 0.24 + 0.12 * dusk;
+      const emMul = glowAmt * (0.45 + 0.80 * dusk);
+
+      const lr = cr * (keyC[0] * keyMul + FILL_COLOR[0] * fill * 0.25 + AMBIENT_COLOR[0] * ambMul);
+      const lg = cg * (keyC[1] * keyMul + FILL_COLOR[1] * fill * 0.25 + AMBIENT_COLOR[1] * ambMul);
+      const lb = cb * (keyC[2] * keyMul + FILL_COLOR[2] * fill * 0.25 + AMBIENT_COLOR[2] * ambMul);
+
+      const er = cr * emMul, eg = cg * emMul, eb = cb * emMul;
+      zBuf[idx] = wz;
+      rBuf[idx] = (lr + er) * BRIGHTNESS;
+      gBuf[idx] = (lg + eg) * BRIGHTNESS;
+      bBuf[idx] = (lb + eb) * BRIGHTNESS;
+      glowRBuf[idx] = er; glowGBuf[idx] = eg; glowBBuf[idx] = eb;
+      kindBuf[idx] = kind;
+    }
+
+    function sway(y, tLoop) {
+      const hf = Math.pow(clamp((KNOT[1] - y) / 620, 0, 1.2), 1.5);
+      const dx = (5.0 * Math.sin(TAU * tLoop) + 2.0 * Math.sin(2 * TAU * tLoop + 0.7)) * hf * (1 + breezeExtra);
+      const dz = 2.8 * Math.cos(TAU * tLoop + 0.4) * hf;
+      return [dx, dz];
+    }
+
+    function drawTulipHead(t, bloom, tLoop, lightDir, keyC, dusk) {
+      const [sx, sz] = sway(t.head[1], tLoop);
+      const cx = t.head[0] + sx, cy = t.head[1], cz = t.head[2] + sz;
+      const h = t.size * (0.35 + 0.65 * bloom);
+      const open = 0.35 + 0.65 * bloom;
+
+      for (let p = 0; p < 6; p++) {
+        const isOuter = p % 2 === 0;
+        const baseAng = (p / 6) * TAU + (isOuter ? 0 : 0.08);
+        const radMul = isOuter ? 1.06 : 0.90;
+
+        for (let iv = 0; iv <= 12; iv++) {
+          const v = iv / 12;
+          const profile = Math.sin(v * Math.PI * 0.86) * (0.48 + 0.22 * open) * radMul;
+          const petalHalfArc = (0.58 * Math.sin(Math.pow(v, 0.72) * Math.PI * 0.94)) * (isOuter ? 1.0 : 0.92);
+
+          const colBase = lerp3(PETAL_BASE, PETAL_MID, clamp(v * 1.25 + t.tint * 0.35, 0, 1));
+          const col = lerp3(colBase, PETAL_TIP, smoothstep(0.55, 1.0, v));
+
+          for (let iu = -3; iu <= 3; iu++) {
+            const u = iu / 3;
+            const ang = baseAng + u * petalHalfArc;
+            const cupR = h * profile * (1.0 - 0.14 * u * u);
+            const lx = Math.cos(ang) * cupR;
+            const lz = Math.sin(ang) * cupR;
+            const ly = v * h;
+
+            const wx = cx + lx * t.side[0] + lz * t.up[0] + ly * t.axis[0];
+            const wy = cy + lx * t.side[1] + lz * t.up[1] + ly * t.axis[1];
+            const wz = cz + lx * t.side[2] + lz * t.up[2] + ly * t.axis[2];
+
+            const nx = Math.cos(ang) * 0.8 + t.axis[0] * 0.2;
+            const ny = -0.25 + (1 - v) * 0.3;
+            const nz = Math.sin(ang) * 0.8 + 0.4;
+            const glow = 0.22 + 0.28 * v;
+
+            plotPoint(wx, wy, wz, nx, ny, nz, col[0], col[1], col[2], PETAL_M, glow, lightDir, keyC, dusk);
+          }
+        }
+      }
+    }
+
+    function drawButterfly(bf, seconds, alpha, lightDir, keyC, dusk) {
+      const ang = seconds * bf.speed + bf.phase;
+      const bx = bf.cx + Math.sin(ang) * bf.rx;
+      const by = bf.cy + Math.sin(ang * 2.0) * bf.ry * 0.55 + Math.cos(ang) * 14;
+      const bz = bf.z + Math.cos(ang) * 28;
+
+      bf.sx = (bx * scale + shiftX) * cellW;
+      bf.sy = (by * scale + shiftY) * cellH;
+
+      const flap = Math.sin(seconds * bf.flap + bf.phase);
+      const wingSpan = 0.28 + 0.72 * Math.abs(flap);
+      const wingTilt = flap * 0.65;
+      const heading = Math.cos(ang) >= 0 ? 0.18 : -0.18;
+      const s = bf.size * alpha;
+
+      for (let side = -1; side <= 1; side += 2) {
+        for (let r = 0.25; r <= 1.0; r += 0.25) {
+          for (let a = -0.9; a <= 1.0; a += 0.38) {
+            const upper = a >= 0;
+            const shape = upper ? (1.0 - 0.22 * Math.abs(a - 0.5)) : (0.76 - 0.25 * Math.abs(a + 0.55));
+            const lx = side * r * s * shape * wingSpan;
+            const ly = -a * r * s * 0.78 + lx * heading;
+            const lz = Math.abs(lx) * wingTilt;
+            const c = lerp3(bf.col, SPARKLE_COLOR, r * 0.45);
+            plotPoint(bx + lx, by + ly, bz + lz, 0, -0.2, 1, c[0], c[1], c[2], WING_M, 1.35 * alpha, lightDir, keyC, dusk);
+          }
+        }
+      }
+      plotPoint(bx, by, bz + 2, 0, 0, 1, SPARKLE_COLOR[0], SPARKLE_COLOR[1], SPARKLE_COLOR[2], SPARK_M, 1.8 * alpha, lightDir, keyC, dusk);
+    }
+
+    function renderFrame(now) {
+      if (introRunning) {
+        requestAnimationFrame(renderFrame);
+        return;
+      }
+
+      const seconds = (now - startTime) / 1000;
+      breezeExtra *= 0.94;
+
+      if (seconds > 2.4) dedicationEl.classList.add("show");
+      if (seconds > 3.2) topHintEl.classList.add("show");
+
+      const tLoop = (Math.max(0, seconds - INTRO_SECONDS) % LOOP_SECONDS) / LOOP_SECONDS;
+      const dusk = smoothstep(DUSK_TIMES[0], DUSK_TIMES[1], tLoop) * (1 - smoothstep(DAWN_TIMES[0], DAWN_TIMES[1], tLoop));
+      const lightDir = unit([
+        LIGHT_START[0] * (1 - tLoop) + LIGHT_END[0] * tLoop,
+        LIGHT_START[1] * (1 - tLoop) + LIGHT_END[1] * tLoop,
+        LIGHT_START[2] * (1 - tLoop) + LIGHT_END[2] * tLoop
+      ]);
+      const keyC = lerp3(KEY_COLOR, DUSK_COLOR, dusk);
+
+      zBuf.fill(-1e9);
+      kindBuf.fill(NONE_M);
+
+      for (let i = 0; i < bouquet.tulips.length; i++) {
+        const t = bouquet.tulips[i];
+        const grow = smoothstep(t.delay, t.delay + 1.3, seconds);
+        if (grow <= 0.01) continue;
+
+        const pts = [t.foot, t.knot, t.head];
+        const steps = 56;
+        const maxStep = Math.floor(steps * grow);
+        for (let s = 0; s <= maxStep; s++) {
+          const f = s / steps;
+          const p = f < 0.35
+            ? lerp3(pts[0], pts[1], f / 0.35)
+            : lerp3(pts[1], pts[2], (f - 0.35) / 0.65);
+          const [sx, sz] = sway(p[1], tLoop);
+          for (let ox = -3; ox <= 3; ox += 3) {
+            plotPoint(p[0] + sx + ox, p[1], p[2] + sz, ox * 0.2, -0.2, 0.95, STEM_COLOR[0], STEM_COLOR[1], STEM_COLOR[2], STEM_M, 0.06, lightDir, keyC, dusk);
+          }
+        }
+      }
+
+      for (let i = 0; i < bouquet.leaves.length; i++) {
+        const lf = bouquet.leaves[i];
+        const grow = smoothstep(lf.delay, lf.delay + 1.35, seconds);
+        if (grow <= 0.01) continue;
+
+        const steps = 38;
+        const maxS = Math.floor(steps * grow);
+        for (let s = 0; s <= maxS; s++) {
+          const v = s / steps;
+          const bx = KNOT[0] + Math.sin(lf.angle) * lf.len * v + lf.curve * v * v;
+          const by = KNOT[1] - Math.cos(lf.angle) * lf.len * v;
+          const bz = KNOT[2] + lf.z + Math.sin(v * Math.PI) * 18;
+          const [sx, sz] = sway(by, tLoop);
+          const halfW = lf.width * Math.sin(Math.pow(v, 0.7) * Math.PI);
+
+          for (let iw = -3; iw <= 3; iw++) {
+            const w = iw / 3;
+            const wx = bx + sx + w * halfW * Math.cos(lf.angle);
+            const wy = by + w * halfW * Math.sin(lf.angle) * 0.35;
+            const wz = bz + sz - Math.abs(w) * 6;
+            const col = lerp3(LEAF_COLOR, LEAF_EDGE, Math.abs(w) * 0.7);
+            plotPoint(wx, wy, wz, w * 0.5, -0.2, 0.9, col[0], col[1], col[2], LEAF_M, 0.08, lightDir, keyC, dusk);
+          }
+        }
+      }
+
+      const bloomGlobal = progress(BLOOM_TIMES, seconds);
+      if (bloomGlobal > 0.01) {
+        for (let i = 0; i < bouquet.tulips.length; i++) {
+          const t = bouquet.tulips[i];
+          const local = smoothstep(t.delay * 0.6, t.delay * 0.6 + 0.55, bloomGlobal);
+          if (local > 0.02) drawTulipHead(t, local, tLoop, lightDir, keyC, dusk);
+        }
+      }
+
+      const ribbonP = progress(RIBBON_TIMES, seconds);
+      if (ribbonP > 0.01) {
+        for (let m = 0; m < bouquet.satinMeshes.length; m++) {
+          const mesh = bouquet.satinMeshes[m];
+          const rowsShown = Math.max(1, Math.floor(mesh.length * ribbonP));
+          for (let r = 0; r < rowsShown; r++) {
+            const row = mesh[r];
+            for (let c = 0; c < row.length; c++) {
+              const pt = row[c];
+              plotPoint(pt.pos[0], pt.pos[1], pt.pos[2], pt.norm[0], pt.norm[1], pt.norm[2], pt.col[0], pt.col[1], pt.col[2], SATIN_M, 0.22, lightDir, keyC, dusk);
+            }
+          }
+        }
+      }
+
+      const bfP = progress(BUTTERFLY_TIMES, seconds);
+      if (bfP > 0.01) {
+        for (let i = 0; i < bouquet.butterflies.length; i++) {
+          drawButterfly(bouquet.butterflies[i], seconds, bfP, lightDir, keyC, dusk);
+        }
+      }
+
+      updateButterflyNotes(seconds);
+
+      for (let i = bouquet.bursts.length - 1; i >= 0; i--) {
+        const b = bouquet.bursts[i];
+        const age = seconds - b.born;
+        if (age > b.life) { bouquet.bursts.splice(i, 1); continue; }
+        const fade = 1 - age / b.life;
+        plotPoint(b.x + b.vx * age, b.y + b.vy * age + 18 * age * age, b.z, 0, 0, 1, SPARKLE_COLOR[0], SPARKLE_COLOR[1], SPARKLE_COLOR[2], SPARK_M, fade * 2.5, lightDir, keyC, dusk);
+      }
+
+      ctx.fillStyle = "#060408";
+      ctx.fillRect(0, 0, width, height);
+      glowCtx.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
+      ctx.font = `700 ${fontSize}px "JetBrains Mono", Consolas, "Courier New", monospace`;
+
+      for (let y = 0; y < rows; y++) {
+        const rowOff = y * cols, py = y * cellH;
+        for (let x = 0; x < cols; x++) {
+          const idx = rowOff + x, k = kindBuf[idx];
+          if (k === NONE_M) continue;
+          const r = clamp(rBuf[idx], 0, 1), g = clamp(gBuf[idx], 0, 1), b = clamp(bBuf[idx], 0, 1);
+          if (0.30 * r + 0.59 * g + 0.11 * b < DARKEST_LETTER) continue;
+
+          const word = WORDS[k];
+          ctx.fillStyle = `rgb(${(r * 255) | 0},${(g * 255) | 0},${(b * 255) | 0})`;
+          ctx.fillText(word[(x + y * 3) % word.length], x * cellW, py);
+
+          const gr = glowRBuf[idx], gg = glowGBuf[idx], gb = glowBBuf[idx];
+          if (gr + gg + gb > 0.35) {
+            glowCtx.fillStyle = `rgba(${Math.min(255, (gr * 220) | 0)},${Math.min(255, (gg * 220) | 0)},${Math.min(255, (gb * 220) | 0)},0.45)`;
+            glowCtx.fillRect((x * cellW) / 4, py / 4, 2.5, 2.5);
+          }
+        }
+      }
+
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = 0.55;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(glowCanvas, 0, 0, width, height);
+      ctx.restore();
+
+      requestAnimationFrame(renderFrame);
+    }
+
+    requestAnimationFrame(renderFrame);
+  </script>
+</body>
+</html>
